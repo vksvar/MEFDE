@@ -1,0 +1,47 @@
+function J = MEF_DE_Defog(I)
+
+    % ---------- Generate Multi-Exposure Images ----------
+    E1 = imadjust(I, [], [], 0.7);   % under-exposed
+    E2 = I;                          % normal
+    E3 = imadjust(I, [], [], 1.3);   % over-exposed
+
+    % ---------- Detail Enhancement ----------
+    E1 = detail_enhance(E1);
+    E2 = detail_enhance(E2);
+    E3 = detail_enhance(E3);
+
+    % ---------- Weight Maps ----------
+    W1 = fusion_weight(E1);
+    W2 = fusion_weight(E2);
+    W3 = fusion_weight(E3);
+
+    % Normalize weights
+    Wsum = W1 + W2 + W3 + eps;
+    W1 = W1 . Wsum;
+    W2 = W2 . Wsum;
+    W3 = W3 . Wsum;
+
+    % ---------- Multi-Scale Fusion ----------
+    levels = 5;
+
+    GW1 = gaussian_pyramid(W1, levels);
+    GW2 = gaussian_pyramid(W2, levels);
+    GW3 = gaussian_pyramid(W3, levels);
+
+    LE1 = laplacian_pyramid(E1, levels);
+    LE2 = laplacian_pyramid(E2, levels);
+    LE3 = laplacian_pyramid(E3, levels);
+
+    % Fuse pyramids
+    LF = cell(levels,1);
+    for l = 1levels
+        LF{l} = ...
+            GW1{l} . LE1{l} + ...
+            GW2{l} . LE2{l} + ...
+            GW3{l} . LE3{l};
+    end
+
+    % ---------- Reconstruct ----------
+    J = reconstruct_laplacian(LF);
+    J = max(min(J,1),0);
+end

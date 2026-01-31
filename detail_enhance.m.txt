@@ -1,0 +1,14 @@
+function Iout = detail_enhance(I)
+
+    % Base layer
+    base = imgaussfilt(I, 3);
+
+    % Detail layer
+    detail = I - base;
+
+    % Boost detail
+    lambda = 1.5;
+    Iout = base + lambda * detail;
+
+    Iout = max(min(Iout,1),0);
+end
